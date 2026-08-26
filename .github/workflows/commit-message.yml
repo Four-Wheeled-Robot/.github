@@ -1,0 +1,49 @@
+name: Check commit message format
+
+on:
+  workflow_call:
+  push:
+    branches:
+      - '**'
+  pull_request:
+    types: [opened, edited, reopened]
+    branches:
+      - main
+
+jobs:
+  check-commit-message:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    - name: Check commit message
+      env:
+        COMMIT_MSG: ${{ github.event.head_commit.message }}
+      run: |
+        COMMIT_TITLE="${COMMIT_MSG%%$'\n'*}"
+        if [[ ! "${COMMIT_TITLE}" =~ ^FWR-[0-9]+:\ .*$ ]] && [[ ! "${COMMIT_TITLE}" =~ ^Merge\ branch.*$ ]]; then
+          echo "Error: invalid commit message. The message should follow the pattern 'FWR-NUM: MSG', or start with 'Merge branch'."
+          exit 1
+        fi
+        echo "Commit message format is correct."
+      shell: bash
+
+  check-pull-request-title:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    - name: Check pull request title
+      env:
+        PR_TITLE: ${{ github.event.pull_request.title }}
+      run: |
+        if [[ ! "${PR_TITLE}" =~ ^FWR-[0-9]+:\ .*$ ]]; then
+          echo "Error: invalid pull request title. The title should follow the pattern 'FWR-NUM: MSG'."
+          exit 1
+        fi
+        echo "Pull request title format is correct."
+      shell: bash
